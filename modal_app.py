@@ -82,7 +82,7 @@ safety_system = None
 container_initialized = False
 
 # Azure Blob Storage configuration
-AZURE_CONTAINER_NAME = os.getenv("AZURE_CONTAINER_NAME", "campus-safety-videos")
+AZURE_CONTAINER_NAME = "campus-safety-videos"
 
 def get_azure_blob_client():
     """Initialize Azure Blob Storage client"""
@@ -544,6 +544,7 @@ class CampusSafetySystem:
     timeout=300,  # Reduced timeout for better responsiveness
     max_containers=3,  # Updated parameter name (was concurrency_limit)
     scaledown_window=60,  # Updated parameter name (was container_idle_timeout) - shorter for cost efficiency
+    secrets=[modal.Secret.from_name("campus-safety-secrets")],  # Use Modal secrets
 )
 @modal.asgi_app()
 def fastapi_app():
