@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Safety Video Upload Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input, select, button {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        .loading {
+            text-align: center;
+            color: #007bff;
+        }
+        pre {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 3px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎥 Campus Safety Video Upload & Analysis</h1>
+        
+        <form id="videoForm">
+            <div class="form-group">
+                <label for="apiUrl">API URL:</label>
+                <input type="url" id="apiUrl" value="https://gcet--campus-safety-fastapi-app-dev.modal.run" placeholder="Enter your Modal app URL">
+            </div>
+            
+            <div class="form-group">
+                <label for="videoFile">Video File:</label>
+                <input type="file" id="videoFile" accept="video/*" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="location">Location:</label>
+                <input type="text" id="location" placeholder="e.g., Main Campus Entrance" value="Test Location">
+            </div>
+            
+            <div class="form-group">
+                <label for="endpoint">Processing Method:</label>
+                <select id="endpoint">
+                    <option value="upload">Upload Only</option>
+                    <option value="process">Process from URL</option>
+                    <option value="complete" selected>Upload & Process Complete</option>
+                </select>
+            </div>
+            
+            <button type="submit" id="submitBtn">Upload & Analyze Video</button>
+        </form>
+        
+        <div id="result" class="result">
+            <h3>Result:</h3>
+            <pre id="resultContent"></pre>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('videoForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const result = document.getElementById('result');
+            const resultContent = document.getElementById('resultContent');
+            
+            // Get form values
+            const apiUrl = document.getElementById('apiUrl').value.trim();
+            const videoFile = document.getElementById('videoFile').files[0];
+            const location = document.getElementById('location').value.trim();
+            const endpoint = document.getElementById('endpoint').value;
+            
+                if (!apiUrl || !videoFile) {
+                    showResult('Please fill in all required fields.', 'error');
+                    return;
+                }
+            
+            // Disable submit button and show loading
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Processing...';
+            showResult('Processing video... This may take a few minutes.', 'info');
+            
+            try {
+                // Convert video to base64
+                const base64Video = await fileToBase64(videoFile);
+                
+                let apiEndpoint;
+                let requestData;
+                
+                switch(endpoint) {
+                    case 'upload':
+                        apiEndpoint = `${apiUrl}/api/upload/video`;
+                        requestData = {
+                            video_data: base64Video,
+                            location: location
+                        };
+                        break;
+                    case 'process':
+                        // For this demo, we'll first upload then process
+                        showResult('Processing from URL requires a pre-uploaded video URL.', 'info');
+                        return;
+                    case 'complete':
+                    default:
+                        apiEndpoint = `${apiUrl}/api/process/video-complete`;
+                        requestData = {
+                            video_data: base64Video,
+                            location: location
+                        };
+                        break;
+                }
+                
+                // Make API request
+                const response = await fetch(apiEndpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                const responseData = await response.json();
+                
+                if (response.ok) {
+                    showResult(JSON.stringify(responseData, null, 2), 'success');
+                    
+                    // Show analysis results if available
+                    if (responseData.is_anomaly !== undefined) {
+                        const analysis = `
+🔍 ANALYSIS RESULTS:
+• Anomaly Detected: ${responseData.is_anomaly ? '⚠️ YES' : '✅ NO'}
+• Detected Class: ${responseData.detected_class}
+• Confidence: ${(responseData.confidence * 100).toFixed(2)}%
+• Camera ID: ${responseData.camera_id}
+• Location: ${responseData.location || 'Unknown'}
+• Alerts Generated: ${responseData.alerts_generated?.length || 0}
+                        `;
+                        showResult(analysis + '\n\nFull Response:\n' + JSON.stringify(responseData, null, 2), 'success');
+                    }
+                } else {
+                    showResult(`Error: ${response.status}\n${JSON.stringify(responseData, null, 2)}`, 'error');
+                }
+                
+            } catch (error) {
+                showResult(`Error: ${error.message}`, 'error');
+            } finally {
+                // Re-enable submit button
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Upload & Analyze Video';
+            }
+        });
+        
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = error => reject(error);
+            });
+        }
+        
+        function showResult(message, type) {
+            const result = document.getElementById('result');
+            const resultContent = document.getElementById('resultContent');
+            
+            result.className = `result ${type}`;
+            result.style.display = 'block';
+            resultContent.textContent = message;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Safety Live Camera Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+            padding: 25px;
+            border: 2px solid #f0f0f0;
+            border-radius: 12px;
+            background: #fafafa;
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .camera-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+        }
+
+        .camera-container {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border: 2px solid #e0e0e0;
+        }
+
+        .camera-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .camera-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .camera-status {
+            font-size: 0.9em;
+            padding: 5px 15px;
+            border-radius: 20px;
+            color: white;
+        }
+
+        .status-active {
+            background: #4CAF50;
+        }
+
+        .status-inactive {
+            background: #f44336;
+        }
+
+        .status-detecting {
+            background: #ff9800;
+            animation: pulse 1s infinite;
+        }
+
+        .video-container {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        video, canvas {
+            width: 100%;
+            max-width: 100%;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+        }
+
+        .detection-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        .anomaly-detected {
+            background: rgba(244, 67, 54, 0.9) !important;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.7; }
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .camera-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f44336 0%, #da190b 100%);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+        }
+
+        .detection-stats {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .stat-value {
+            color: #666;
+        }
+
+        .alert-banner {
+            background: linear-gradient(135deg, #f44336 0%, #da190b 100%);
+            color: white;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            animation: slideDown 0.5s ease;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .log-container {
+            max-height: 200px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 5px;
+            border-left: 3px solid transparent;
+        }
+
+        .log-normal {
+            border-left-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+        }
+
+        .log-anomaly {
+            border-left-color: #f44336;
+            background: rgba(244, 67, 54, 0.1);
+        }
+
+        .log-error {
+            border-left-color: #ff9800;
+            background: rgba(255, 152, 0, 0.1);
+        }
+
+        .system-controls {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ Campus Safety Live Camera Dashboard</h1>
+            <p>Real-time anomaly detection and monitoring</p>
+        </div>
+
+        <div class="content">
+            <!-- Alert Banner (hidden by default) -->
+            <div id="alert-banner" class="alert-banner hidden">
+                🚨 ANOMALY DETECTED! Check camera feeds immediately.
+            </div>
+
+            <!-- System Controls -->
+            <div class="section system-controls">
+                <h2>🎛️ System Controls</h2>
+                <div class="controls-grid">
+                    <button onclick="requestCameraAccess()" class="btn-success">📹 Access Camera</button>
+                    <button onclick="requestScreenShare()" class="btn-success">🖥️ Share Screen</button>
+                    <button onclick="startDetection()" class="btn-warning">🔍 Start Detection</button>
+                    <button onclick="stopDetection()" class="btn-danger">⏹️ Stop Detection</button>
+                    <button onclick="clearLogs()">🗑️ Clear Logs</button>
+                </div>
+            </div>
+
+            <!-- Camera Feeds -->
+            <div class="section">
+                <h2>📹 Live Camera Feeds</h2>
+                <div class="camera-grid" id="camera-grid">
+                    <!-- Camera feeds will be dynamically added here -->
+                </div>
+            </div>
+
+            <!-- Detection Logs -->
+            <div class="section">
+                <h2>📋 Detection Logs</h2>
+                <div class="log-container" id="detection-logs">
+                    <div class="log-entry">System ready. Click "Access Camera" to begin monitoring.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'https://gcet--campus-safety-fastapi-app-dev.modal.run';
+        
+        let cameras = [];
+        let detectionInterval = null;
+        let isDetecting = false;
+        let frameCount = 0;
+
+        class Camera {
+            constructor(id, stream, type = 'camera') {
+                this.id = id;
+                this.stream = stream;
+                this.type = type; // 'camera' or 'screen'
+                this.video = null;
+                this.canvas = null;
+                this.context = null;
+                this.isActive = false;
+                this.lastDetection = null;
+                this.detectionCount = 0;
+                this.anomalyCount = 0;
+                this.frameBuffer = [];
+                this.container = null;
+            }
+
+            createVideoElement() {
+                this.container = document.createElement('div');
+                this.container.className = 'camera-container';
+                const icon = this.type === 'screen' ? '🖥️' : '📹';
+                const title = this.type === 'screen' ? `Screen Share ${this.id + 1}` : `Camera ${this.id + 1}`;
+                
+                this.container.innerHTML = `
+                    <div class="camera-header">
+                        <span class="camera-title">${icon} ${title}</span>
+                        <span class="camera-status status-active" id="status-${this.id}">Active</span>
+                    </div>
+                    <div class="video-container">
+                        <video id="video-${this.id}" autoplay muted playsinline></video>
+                        <canvas id="canvas-${this.id}" style="display: none;"></canvas>
+                        <div class="detection-overlay" id="overlay-${this.id}">
+                            <div>Status: Normal</div>
+                            <div>Confidence: 0%</div>
+                        </div>
+                    </div>
+                    <div class="detection-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">Frames Processed:</span>
+                            <span class="stat-value" id="frames-${this.id}">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Anomalies Detected:</span>
+                            <span class="stat-value" id="anomalies-${this.id}">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Last Detection:</span>
+                            <span class="stat-value" id="last-detection-${this.id}">None</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Source Type:</span>
+                            <span class="stat-value">${this.type === 'screen' ? 'Screen Share' : 'Camera'}</span>
+                        </div>
+                    </div>
+                `;
+
+                this.video = this.container.querySelector(`#video-${this.id}`);
+                this.canvas = this.container.querySelector(`#canvas-${this.id}`);
+                this.context = this.canvas.getContext('2d');
+
+                this.video.srcObject = this.stream;
+                this.video.onloadedmetadata = () => {
+                    this.canvas.width = this.video.videoWidth;
+                    this.canvas.height = this.video.videoHeight;
+                    this.isActive = true;
+                    this.updateStatus('Active', 'status-active');
+                };
+
+                // Handle screen share ending
+                if (this.type === 'screen') {
+                    this.stream.getVideoTracks()[0].addEventListener('ended', () => {
+                        this.handleScreenShareEnded();
+                    });
+                }
+
+                return this.container;
+            }
+
+            updateStatus(status, className) {
+                const statusElement = document.getElementById(`status-${this.id}`);
+                if (statusElement) {
+                    statusElement.textContent = status;
+                    statusElement.className = `camera-status ${className}`;
+                }
+            }
+
+            captureFrame() {
+                if (!this.isActive || !this.video || this.video.readyState !== 4) {
+                    return null;
+                }
+
+                this.context.drawImage(this.video, 0, 0, this.canvas.width, this.canvas.height);
+                return this.canvas.toDataURL('image/jpeg', 0.8);
+            }
+
+            updateDetectionDisplay(result) {
+                const overlay = document.getElementById(`overlay-${this.id}`);
+                const framesElement = document.getElementById(`frames-${this.id}`);
+                const anomaliesElement = document.getElementById(`anomalies-${this.id}`);
+                const lastDetectionElement = document.getElementById(`last-detection-${this.id}`);
+
+                this.detectionCount++;
+                if (result.is_anomaly) {
+                    this.anomalyCount++;
+                }
+
+                if (overlay) {
+                    const confidencePercent = Math.round(result.confidence * 100);
+                    overlay.innerHTML = `
+                        <div>Status: ${result.detected_class}</div>
+                        <div>Confidence: ${confidencePercent}%</div>
+                    `;
+                    
+                    if (result.is_anomaly) {
+                        overlay.className = 'detection-overlay anomaly-detected';
+                        this.updateStatus('ANOMALY DETECTED', 'status-detecting');
+                    } else {
+                        overlay.className = 'detection-overlay';
+                        this.updateStatus('Normal', 'status-active');
+                    }
+                }
+
+                if (framesElement) framesElement.textContent = this.detectionCount;
+                if (anomaliesElement) anomaliesElement.textContent = this.anomalyCount;
+                if (lastDetectionElement) {
+                    lastDetectionElement.textContent = new Date().toLocaleTimeString();
+                }
+
+                this.lastDetection = result;
+            }
+
+            handleScreenShareEnded() {
+                this.updateStatus('Screen Share Ended', 'status-inactive');
+                logMessage(`Screen share ${this.id + 1} ended by user`, 'normal');
+                this.isActive = false;
+                
+                // Remove from cameras array
+                const index = cameras.findIndex(cam => cam.id === this.id);
+                if (index > -1) {
+                    cameras.splice(index, 1);
+                }
+                
+                // Remove container from DOM
+                setTimeout(() => {
+                    if (this.container) {
+                        this.container.remove();
+                    }
+                }, 1000);
+            }
+
+            stop() {
+                this.isActive = false;
+                if (this.stream) {
+                    this.stream.getTracks().forEach(track => track.stop());
+                }
+                if (this.container) {
+                    this.container.remove();
+                }
+            }
+        }
+
+        async function requestCameraAccess() {
+            try {
+                logMessage('Requesting camera access...', 'normal');
+                
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        frameRate: { ideal: 15 }
+                    },
+                    audio: false
+                });
+
+                const camera = new Camera(cameras.length, stream, 'camera');
+                cameras.push(camera);
+
+                const cameraGrid = document.getElementById('camera-grid');
+                const videoElement = camera.createVideoElement();
+                cameraGrid.appendChild(videoElement);
+
+                logMessage(`Camera ${camera.id + 1} activated successfully`, 'normal');
+
+            } catch (error) {
+                logMessage(`Failed to access camera: ${error.message}`, 'error');
+                console.error('Error accessing camera:', error);
+            }
+        }
+
+        async function requestScreenShare() {
+            try {
+                logMessage('Requesting screen share access...', 'normal');
+                
+                // Check if screen sharing is supported
+                if (!navigator.mediaDevices.getDisplayMedia) {
+                    throw new Error('Screen sharing not supported in this browser');
+                }
+
+                const stream = await navigator.mediaDevices.getDisplayMedia({
+                    video: {
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        frameRate: { ideal: 10 }
+                    },
+                    audio: false
+                });
+
+                const camera = new Camera(cameras.length, stream, 'screen');
+                cameras.push(camera);
+
+                const cameraGrid = document.getElementById('camera-grid');
+                const videoElement = camera.createVideoElement();
+                cameraGrid.appendChild(videoElement);
+
+                logMessage(`Screen share ${camera.id + 1} started successfully`, 'normal');
+
+            } catch (error) {
+                if (error.name === 'NotAllowedError') {
+                    logMessage('Screen share permission denied by user', 'error');
+                } else {
+                    logMessage(`Failed to start screen share: ${error.message}`, 'error');
+                }
+                console.error('Error starting screen share:', error);
+            }
+        }
+
+        async function startDetection() {
+            if (cameras.length === 0) {
+                logMessage('No cameras or screen shares available. Please access camera or start screen sharing first.', 'error');
+                return;
+            }
+
+            if (isDetecting) {
+                logMessage('Detection already running', 'error');
+                return;
+            }
+
+            isDetecting = true;
+            logMessage('Starting anomaly detection on all active sources...', 'normal');
+
+            // Process frames every 2 seconds
+            detectionInterval = setInterval(async () => {
+                for (const camera of cameras) {
+                    if (camera.isActive) {
+                        await processFrame(camera);
+                    }
+                }
+            }, 2000);
+        }
+
+        async function processFrame(camera) {
+            try {
+                const frameData = camera.captureFrame();
+                if (!frameData) return;
+
+                frameCount++;
+                
+                // Send frame to API for detection
+                const response = await fetch(`${API_BASE_URL}/api/detect/frame`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        camera_id: camera.id,
+                        frame_data: frameData,
+                        timestamp: new Date().toISOString()
+                    })
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    camera.updateDetectionDisplay(result);
+                    
+                    const logType = result.is_anomaly ? 'anomaly' : 'normal';
+                    const confidencePercent = Math.round(result.confidence * 100);
+                    const sourceType = camera.type === 'screen' ? 'Screen' : 'Camera';
+                    logMessage(
+                        `${sourceType} ${camera.id + 1}: ${result.detected_class} (${confidencePercent}%)`, 
+                        logType
+                    );
+
+                    // Show alert banner if anomaly detected
+                    if (result.is_anomaly) {
+                        showAlertBanner();
+                    }
+
+                } else {
+                    const sourceType = camera.type === 'screen' ? 'Screen' : 'Camera';
+                    logMessage(`Detection failed for ${sourceType} ${camera.id + 1}: ${response.status}`, 'error');
+                }
+
+            } catch (error) {
+                const sourceType = camera.type === 'screen' ? 'Screen' : 'Camera';
+                logMessage(`Error processing frame from ${sourceType} ${camera.id + 1}: ${error.message}`, 'error');
+            }
+        }
+
+        function stopDetection() {
+            if (!isDetecting) {
+                logMessage('Detection not running', 'error');
+                return;
+            }
+
+            isDetecting = false;
+            if (detectionInterval) {
+                clearInterval(detectionInterval);
+                detectionInterval = null;
+            }
+
+            // Reset camera status
+            cameras.forEach(camera => {
+                camera.updateStatus('Active', 'status-active');
+                const overlay = document.getElementById(`overlay-${camera.id}`);
+                if (overlay) {
+                    overlay.className = 'detection-overlay';
+                    overlay.innerHTML = `
+                        <div>Status: Standby</div>
+                        <div>Confidence: 0%</div>
+                    `;
+                }
+            });
+
+            hideAlertBanner();
+            logMessage('Detection stopped', 'normal');
+        }
+
+        function showAlertBanner() {
+            const banner = document.getElementById('alert-banner');
+            banner.classList.remove('hidden');
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                hideAlertBanner();
+            }, 5000);
+        }
+
+        function hideAlertBanner() {
+            const banner = document.getElementById('alert-banner');
+            banner.classList.add('hidden');
+        }
+
+        function logMessage(message, type = 'normal') {
+            const logContainer = document.getElementById('detection-logs');
+            const timestamp = new Date().toLocaleTimeString();
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function clearLogs() {
+            const logContainer = document.getElementById('detection-logs');
+            logContainer.innerHTML = '<div class="log-entry">Logs cleared.</div>';
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            stopDetection();
+            cameras.forEach(camera => camera.stop());
+        });
+
+        // Initialize
+        logMessage('Campus Safety Dashboard initialized. Ready for monitoring.', 'normal');
+    </script>
+</body>
+</html>

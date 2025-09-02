@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Safety API Test Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+            padding: 25px;
+            border: 2px solid #f0f0f0;
+            border-radius: 12px;
+            background: #fafafa;
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            min-width: 150px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f44336 0%, #da190b 100%);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .response {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-online {
+            background: #4CAF50;
+            animation: pulse 2s infinite;
+        }
+
+        .status-offline {
+            background: #f44336;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .error {
+            color: #f44336;
+            background: #ffebee;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #f44336;
+        }
+
+        .success {
+            color: #4CAF50;
+            background: #e8f5e8;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #4CAF50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ Campus Safety API Test Dashboard</h1>
+            <p>Monitor and test your Campus Safety System</p>
+            <div id="connection-status">
+                <span class="status-indicator status-offline"></span>
+                <span>Checking connection...</span>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- System Status Section -->
+            <div class="section">
+                <h2>📊 System Status</h2>
+                <div class="button-group">
+                    <button onclick="getSystemStatus()">🔄 Get Status</button>
+                    <button onclick="startMonitoring()" class="btn-success">▶️ Start Monitoring</button>
+                    <button onclick="stopMonitoring()" class="btn-danger">⏹️ Stop Monitoring</button>
+                </div>
+                <div id="status-response" class="response">Click "Get Status" to check system status...</div>
+            </div>
+
+            <div class="grid">
+                <!-- Camera Management Section -->
+                <div class="section">
+                    <h2>📹 Camera Management</h2>
+                    <div class="button-group">
+                        <button onclick="getCameras()">📋 Get Cameras</button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="camera-source">Camera Source:</label>
+                        <input type="text" id="camera-source" placeholder="e.g., 0, rtsp://..., or http://..." value="0">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="camera-name">Camera Name (optional):</label>
+                        <input type="text" id="camera-name" placeholder="e.g., Main Entrance">
+                    </div>
+                    
+                    <button onclick="addCamera()" class="btn-success">➕ Add Camera</button>
+                    <div id="camera-response" class="response">Camera information will appear here...</div>
+                </div>
+
+                <!-- Alert Management Section -->
+                <div class="section">
+                    <h2>🚨 Alert Management</h2>
+                    <div class="button-group">
+                        <button onclick="getAlerts()">📋 Get Alerts</button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="alert-type">Alert Type:</label>
+                        <select id="alert-type">
+                            <option value="Assault">Assault</option>
+                            <option value="Fighting">Fighting</option>
+                            <option value="Robbery">Robbery</option>
+                            <option value="Vandalism">Vandalism</option>
+                            <option value="Shooting">Shooting</option>
+                            <option value="Explosion">Explosion</option>
+                            <option value="Burglary">Burglary</option>
+                            <option value="Arson">Arson</option>
+                            <option value="Shoplifting">Shoplifting</option>
+                            <option value="Stealing">Stealing</option>
+                            <option value="RoadAccidents">Road Accidents</option>
+                            <option value="Abuse">Abuse</option>
+                            <option value="Arrest">Arrest</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="alert-description">Description:</label>
+                        <textarea id="alert-description" rows="3" placeholder="Describe the incident..."></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="alert-camera-id">Camera ID:</label>
+                        <input type="number" id="alert-camera-id" placeholder="0" value="0">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="alert-severity">Severity:</label>
+                        <select id="alert-severity">
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="alert-location">Location (optional):</label>
+                        <input type="text" id="alert-location" placeholder="e.g., Building A, Floor 2">
+                    </div>
+                    
+                    <button onclick="createAlert()" class="btn-warning">🚨 Create Alert</button>
+                    <div id="alert-response" class="response">Alert information will appear here...</div>
+                </div>
+            </div>
+
+            <!-- Test All Functions -->
+            <div class="section">
+                <h2>🧪 Quick Test All Functions</h2>
+                <button onclick="testAllEndpoints()" class="btn-success">🔄 Test All Endpoints</button>
+                <div id="test-all-response" class="response">Click "Test All Endpoints" to run comprehensive tests...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'https://gcet--campus-safety-fastapi-app-dev.modal.run';
+
+        // Check API connection on page load
+        window.onload = function() {
+            checkConnection();
+        };
+
+        async function checkConnection() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/`);
+                const data = await response.json();
+                updateConnectionStatus(true, data);
+            } catch (error) {
+                updateConnectionStatus(false, error.message);
+            }
+        }
+
+        function updateConnectionStatus(isConnected, data) {
+            const statusElement = document.getElementById('connection-status');
+            const indicator = statusElement.querySelector('.status-indicator');
+            const text = statusElement.querySelector('span:last-child');
+            
+            if (isConnected) {
+                indicator.className = 'status-indicator status-online';
+                text.textContent = `Connected - API Status: ${data.status || 'Unknown'}`;
+            } else {
+                indicator.className = 'status-indicator status-offline';
+                text.textContent = 'Connection Failed';
+            }
+        }
+
+        async function makeRequest(endpoint, method = 'GET', body = null) {
+            try {
+                const options = {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                };
+                
+                if (body) {
+                    options.body = JSON.stringify(body);
+                }
+
+                const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
+                const data = await response.json();
+                
+                return {
+                    success: response.ok,
+                    status: response.status,
+                    data: data
+                };
+            } catch (error) {
+                return {
+                    success: false,
+                    status: 0,
+                    data: { error: error.message }
+                };
+            }
+        }
+
+        function displayResponse(elementId, response) {
+            const element = document.getElementById(elementId);
+            const timestamp = new Date().toLocaleTimeString();
+            const statusClass = response.success ? 'success' : 'error';
+            
+            element.innerHTML = `<div class="${statusClass}">
+                <strong>[${timestamp}] Status: ${response.status}</strong>
+                <pre>${JSON.stringify(response.data, null, 2)}</pre>
+            </div>`;
+        }
+
+        // System Status Functions
+        async function getSystemStatus() {
+            const response = await makeRequest('/api/monitoring/status');
+            displayResponse('status-response', response);
+        }
+
+        async function startMonitoring() {
+            const response = await makeRequest('/api/monitoring/start', 'POST');
+            displayResponse('status-response', response);
+        }
+
+        async function stopMonitoring() {
+            const response = await makeRequest('/api/monitoring/stop', 'POST');
+            displayResponse('status-response', response);
+        }
+
+        // Camera Management Functions
+        async function getCameras() {
+            const response = await makeRequest('/api/cameras');
+            displayResponse('camera-response', response);
+        }
+
+        async function addCamera() {
+            const source = document.getElementById('camera-source').value;
+            const name = document.getElementById('camera-name').value;
+            
+            if (!source) {
+                alert('Please enter a camera source');
+                return;
+            }
+
+            const body = { source: source };
+            if (name) body.name = name;
+
+            const response = await makeRequest('/api/cameras', 'POST', body);
+            displayResponse('camera-response', response);
+        }
+
+        // Alert Management Functions
+        async function getAlerts() {
+            const response = await makeRequest('/api/alerts');
+            displayResponse('alert-response', response);
+        }
+
+        async function createAlert() {
+            const type = document.getElementById('alert-type').value;
+            const description = document.getElementById('alert-description').value;
+            const cameraId = parseInt(document.getElementById('alert-camera-id').value);
+            const severity = document.getElementById('alert-severity').value;
+            const location = document.getElementById('alert-location').value;
+
+            if (!description) {
+                alert('Please enter an alert description');
+                return;
+            }
+
+            const body = {
+                type: type,
+                description: description,
+                camera_id: cameraId,
+                severity: severity
+            };
+
+            if (location) body.location = location;
+
+            const response = await makeRequest('/api/alerts', 'POST', body);
+            displayResponse('alert-response', response);
+        }
+
+        // Test All Endpoints
+        async function testAllEndpoints() {
+            const testResults = [];
+            const testElement = document.getElementById('test-all-response');
+            
+            testElement.innerHTML = '<div>Running comprehensive tests...</div>';
+
+            // Test 1: Root endpoint
+            testResults.push(await testEndpoint('Root Endpoint', '/'));
+            
+            // Test 2: System Status
+            testResults.push(await testEndpoint('System Status', '/api/monitoring/status'));
+            
+            // Test 3: Get Cameras
+            testResults.push(await testEndpoint('Get Cameras', '/api/cameras'));
+            
+            // Test 4: Get Alerts
+            testResults.push(await testEndpoint('Get Alerts', '/api/alerts'));
+            
+            // Test 5: Start Monitoring
+            testResults.push(await testEndpoint('Start Monitoring', '/api/monitoring/start', 'POST'));
+            
+            // Test 6: Stop Monitoring
+            testResults.push(await testEndpoint('Stop Monitoring', '/api/monitoring/stop', 'POST'));
+
+            // Display all results
+            const timestamp = new Date().toLocaleTimeString();
+            let resultsHtml = `<div><strong>[${timestamp}] Comprehensive Test Results:</strong></div>`;
+            
+            testResults.forEach(result => {
+                const statusClass = result.success ? 'success' : 'error';
+                resultsHtml += `<div class="${statusClass}">
+                    <strong>${result.name}: ${result.success ? 'PASS' : 'FAIL'}</strong>
+                    <small> (Status: ${result.status})</small>
+                </div>`;
+            });
+
+            testElement.innerHTML = resultsHtml;
+        }
+
+        async function testEndpoint(name, endpoint, method = 'GET') {
+            const response = await makeRequest(endpoint, method);
+            return {
+                name: name,
+                success: response.success,
+                status: response.status,
+                data: response.data
+            };
+        }
+
+        // Auto-refresh status every 30 seconds
+        setInterval(async () => {
+            if (document.visibilityState === 'visible') {
+                await checkConnection();
+            }
+        }, 30000);
+    </script>
+</body>
+</html>
